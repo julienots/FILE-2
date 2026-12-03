@@ -1,0 +1,75 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gloupi maquette</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--fond:#123A44;--corail:#FF6B4A;--menthe:#3DDC97;--creme:#FFF4E0;--soleil:#FFB627}
+body{margin:0;background:#0a2228;display:flex;gap:24px;padding:24px;font-family:Nunito,sans-serif;flex-wrap:wrap;justify-content:center}
+.tel{width:390px;height:844px;background:var(--fond);border-radius:36px;position:relative;overflow:hidden;box-shadow:0 0 0 8px #061418}
+.tel:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 10%,#1d5562 0,transparent 60%)}
+h1{font-family:'Baloo 2';color:var(--creme);font-size:72px;margin:0;text-align:center;text-shadow:0 6px 0 #0a2228,0 10px 0 rgba(0,0,0,.25);letter-spacing:1px}
+h1 span{color:var(--corail)}
+.btn{font-family:'Baloo 2';font-size:28px;border:0;border-radius:22px;padding:14px 0;width:260px;color:var(--fond);background:var(--menthe);box-shadow:0 7px 0 #1f9a66;display:block;margin:0 auto}
+.btn.s{background:var(--soleil);box-shadow:0 7px 0 #c47f00;font-size:22px;width:200px}
+.c{position:absolute;left:0;right:0}
+.g{position:absolute;border-radius:50%;border:4px solid rgba(0,0,0,.25);box-shadow:inset -6px -8px 0 rgba(0,0,0,.18),inset 6px 6px 0 rgba(255,255,255,.35)}
+.g:after{content:"";position:absolute;width:26%;height:14%;left:30%;top:46%;border-bottom:4px solid rgba(0,0,0,.55);border-radius:0 0 50% 50%}
+.g:before{content:"";position:absolute;width:10%;height:10%;left:28%;top:34%;background:#1b1b1b;border-radius:50%;box-shadow:calc(var(--d,30px)) 0 #1b1b1b}
+.pot{position:absolute;left:22px;right:22px;top:190px;bottom:150px;border:6px solid var(--creme);border-top:none;border-radius:0 0 34px 34px;background:rgba(255,244,224,.06)}
+.ligne{position:absolute;left:22px;right:22px;top:200px;border-top:3px dashed var(--corail);opacity:.7}
+.hud{top:50px;display:flex;justify-content:space-between;padding:0 22px;color:var(--creme);font-weight:800}
+.score{font-family:'Baloo 2';font-size:40px;line-height:1}
+.pw{bottom:40px;display:flex;justify-content:center;gap:12px}
+.p{width:62px;height:62px;border-radius:18px;background:var(--creme);box-shadow:0 6px 0 #c9b997;position:relative;display:grid;place-items:center}
+.p b{position:absolute;right:-6px;top:-6px;background:var(--corail);color:#fff;border-radius:12px;font-size:13px;padding:1px 7px}
+.combo{top:130px;text-align:center;font-family:'Baloo 2';color:var(--soleil);font-size:30px;transform:rotate(-6deg)}
+.carte{background:var(--creme);border-radius:22px;margin:0 22px 14px;padding:14px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 6px 0 #c9b997;color:var(--fond)}
+.carte .nm{font-family:'Baloo 2';font-size:22px;line-height:1}
+.carte small{display:block;font-weight:700;opacity:.75}
+.prix{margin-left:auto;background:var(--soleil);border-radius:14px;padding:6px 10px;font-weight:800}
+</style></head><body>
+<!-- 1. Titre -->
+<div class="tel">
+ <div class="c" style="top:150px"><h1>Glou<span>pi</span></h1>
+ <p style="text-align:center;color:var(--creme);opacity:.8;margin:0">Fusionne les gouttes. Réveille la Grande Bulle.</p></div>
+ <div class="g" style="width:150px;height:150px;left:120px;top:330px;background:var(--corail);--d:52px"></div>
+ <div class="g" style="width:70px;height:70px;left:60px;top:420px;background:var(--menthe);--d:24px"></div>
+ <div class="g" style="width:90px;height:90px;left:260px;top:400px;background:var(--soleil);--d:30px"></div>
+ <div class="c" style="top:560px"><button class="btn">JOUER</button><br><button class="btn s">Défi du jour</button></div>
+ <div class="c" style="bottom:36px;text-align:center;color:var(--creme);opacity:.7">Record : 48 210 · Série : 5 jours</div>
+</div>
+<!-- 2. Jeu -->
+<div class="tel">
+ <div class="c hud"><div>SCORE<div class="score">12 480</div></div><div style="text-align:right">SUIVANTE<div class="g" style="position:relative;width:40px;height:40px;background:var(--menthe);margin-left:auto;--d:13px"></div></div></div>
+ <div class="c combo">COMBO x4 !</div>
+ <div class="g" style="width:56px;height:56px;left:170px;top:150px;background:var(--soleil);--d:18px"></div>
+ <div class="ligne"></div>
+ <div class="pot">
+  <div class="g" style="width:150px;height:150px;left:6px;bottom:4px;background:var(--corail);--d:50px"></div>
+  <div class="g" style="width:110px;height:110px;left:156px;bottom:4px;background:#8E6CEF;--d:36px"></div>
+  <div class="g" style="width:80px;height:80px;left:258px;bottom:6px;background:var(--soleil);--d:26px"></div>
+  <div class="g" style="width:90px;height:90px;left:60px;bottom:150px;background:var(--menthe);--d:30px"></div>
+  <div class="g" style="width:60px;height:60px;left:160px;bottom:112px;background:#4FB3FF;--d:20px"></div>
+  <div class="g" style="width:46px;height:46px;left:230px;bottom:90px;background:var(--creme);--d:15px"></div>
+  <div class="g" style="width:70px;height:70px;left:270px;bottom:88px;background:var(--corail);--d:22px"></div>
+ </div>
+ <div class="c pw">
+  <div class="p"><svg width="34" height="34"><circle cx="17" cy="20" r="11" fill="#123A44"/><path d="M22 9l5-5" stroke="#FF6B4A" stroke-width="4"/></svg><b>2</b></div>
+  <div class="p"><svg width="34" height="34"><path d="M4 17h26M9 9l-5 8 5 8M25 9l5 8-5 8" stroke="#123A44" stroke-width="4" fill="none"/></svg><b>1</b></div>
+  <div class="p"><svg width="34" height="34"><path d="M7 5v14a10 10 0 0020 0V5" stroke="#FF6B4A" stroke-width="7" fill="none"/></svg><b>3</b></div>
+  <div class="p"><svg width="34" height="34"><circle cx="17" cy="17" r="12" fill="none" stroke="#3DDC97" stroke-width="5"/><circle cx="17" cy="17" r="5" fill="#FFB627"/></svg><b>1</b></div>
+  <div class="p"><svg width="34" height="34"><path d="M17 3v28M3 17h28M7 7l20 20M27 7L7 27" stroke="#4FB3FF" stroke-width="4"/></svg><b>0</b></div>
+ </div>
+</div>
+<!-- 3. Pouvoirs / boutique -->
+<div class="tel">
+ <div class="c" style="top:60px;text-align:center"><h1 style="font-size:44px">Pouvoirs</h1><p style="color:var(--soleil);font-weight:800;margin:0">Perles : 340</p></div>
+ <div class="c" style="top:190px">
+  <div class="carte"><div class="nm">Pop<small>Éclate une goutte au choix</small></div><span class="prix">60</span></div>
+  <div class="carte"><div class="nm">Secousse<small>Secoue le pot, tout se réorganise</small></div><span class="prix">80</span></div>
+  <div class="carte"><div class="nm">Aimant<small>Attire les gouttes jumelles entre elles</small></div><span class="prix">100</span></div>
+  <div class="carte"><div class="nm">Arc-en-ciel<small>Goutte joker, fusionne avec tout</small></div><span class="prix">120</span></div>
+  <div class="carte"><div class="nm">Gel<small>Le temps ralentit 8 secondes</small></div><span class="prix">90</span></div>
+  <div class="carte"><div class="nm">Fièvre<small>Score x2 pendant 15 secondes</small></div><span class="prix">150</span></div>
+ </div>
+</div>
+</body></html>
