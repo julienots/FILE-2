@@ -29,7 +29,7 @@
 <div id="hud" class="cache">
   <button id="b-pause" class="rond" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
   <div class="hud-score"><small>SCORE</small><div id="score">0</div><small id="hud-record">Record 0</small></div>
-  <div class="hud-suivante"><small>SUIVANTE</small><canvas id="suivante" width="88" height="88"></canvas></div>
+  <div class="hud-suivante"><small>SUIVANTE</small><img id="suivante" alt=""></div>
 </div>
 <div id="effets" class="cache"></div>
 <div id="combo" class="cache"></div>
@@ -43,9 +43,9 @@
     <div class="pastille"><svg><use href="#i-perle"/></svg><span id="m-perles">0</span></div>
     <button id="b-options" class="rond" aria-label="Réglages"><svg><use href="#i-reglages"/></svg></button>
   </div>
-  <h1 class="titre">Glou<span>pi</span></h1>
+  <h1 class="titre"><b>G</b><b>l</b><b>o</b><b>u</b><span><b>p</b><b>i</b></span></h1>
   <p class="soustitre">Fusionne les gouttes. Réveille la Grande Bulle.</p>
-  <div class="gouttes-deco" aria-hidden="true"><i class="d1"></i><i class="d2"></i><i class="d3"></i></div>
+  <div class="gouttes-deco" aria-hidden="true"><img class="d1" alt=""><img class="d2" alt=""><img class="d3" alt=""></div>
   <button id="b-jouer" class="btn">JOUER</button>
   <button id="b-defi" class="btn soleil">Défi du jour</button>
   <button id="b-boutique" class="btn creme">Pouvoirs</button>
@@ -131,8 +131,8 @@
 
 <!-- Chargement (identité du jeu) -->
 <section id="chargement" class="ecran">
-  <div class="goutte-emblem"><i></i></div>
-  <h1 class="titre">Glou<span>pi</span></h1>
+  <img class="goutte-emblem" id="emblem" alt="">
+  <h1 class="titre"><b>G</b><b>l</b><b>o</b><b>u</b><span><b>p</b><b>i</b></span></h1>
   <div class="barre"><div id="barre-remplissage"></div></div>
   <p id="lore" class="lore"></p>
   <button id="b-toucher" class="btn cache">Toucher pour jouer</button>

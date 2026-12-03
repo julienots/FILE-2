@@ -4,6 +4,10 @@ import * as save from './save.js';
 import * as son from './audio.js';
 import { Jeu } from './game.js';
 import { jouerIntro } from './splash.js';
+import { imageGoutte } from './rendu.js';
+
+const imgCache = {};
+function img(niv, px) { const k = niv + ':' + px; return imgCache[k] || (imgCache[k] = imageGoutte(niv, px)); }
 
 const $ = (id) => document.getElementById(id);
 let S = save.charger();
@@ -80,30 +84,14 @@ function fermerModale() {
   majMenu();
 }
 
-function dessinerGoutteMini(canvas, niv) {
-  const g = canvas.getContext('2d');
-  const w = canvas.width;
-  g.clearRect(0, 0, w, w);
-  const N = NIVEAUX[niv];
-  const r = w * (0.22 + 0.24 * (N.r / NIVEAUX[4].r));
-  g.beginPath(); g.arc(w / 2, w / 2, Math.min(r, w * 0.46), 0, Math.PI * 2);
-  g.fillStyle = N.c; g.fill();
-  g.lineWidth = w * 0.06; g.strokeStyle = 'rgba(0,0,0,.35)'; g.stroke();
-  const rr = Math.min(r, w * 0.46);
-  g.fillStyle = '#1b1b1b';
-  g.beginPath(); g.arc(w / 2 - rr * 0.3, w / 2 - rr * 0.08, rr * 0.12, 0, 7); g.fill();
-  g.beginPath(); g.arc(w / 2 + rr * 0.3, w / 2 - rr * 0.08, rr * 0.12, 0, 7); g.fill();
-  g.beginPath(); g.arc(w / 2, w / 2 + rr * 0.12, rr * 0.18, 0.3, Math.PI - 0.3); g.lineWidth = rr * 0.09; g.strokeStyle = '#1b1b1b'; g.stroke();
-}
-
 function echelle(el, max) {
   el.innerHTML = '';
   NIVEAUX.forEach((N, i) => {
-    const d = document.createElement('i');
-    const t = Math.round(10 + i * 2);
+    const t = Math.round(13 + i * 1.9);
+    const d = document.createElement(i > max ? 'i' : 'img');
     d.style.width = d.style.height = t + 'px';
-    d.style.background = N.c;
     if (i > max) d.className = 'inconnu';
+    else d.src = img(i, t * 2);
     d.title = i <= max ? N.nom : '?';
     el.appendChild(d);
   });
@@ -220,13 +208,13 @@ function mesurerZone() {
 const hooks = {
   etat(e) {
     $('score').textContent = fmt(e.score);
-    if (hooks.dernSuivante !== e.suivante) { hooks.dernSuivante = e.suivante; dessinerGoutteMini($('suivante'), e.suivante); }
+    if (hooks.dernSuivante !== e.suivante) { hooks.dernSuivante = e.suivante; $('suivante').src = img(e.suivante, 112); bump($('suivante')); }
     document.body.classList.toggle('fievre', e.fievre);
     document.body.classList.toggle('gel', e.effets.gel > 0);
     const ef = [];
-    if (e.effets.fievre > 0) ef.push(`<span class="effet" style="color:#FF6B4A">Fièvre ${Math.ceil(e.effets.fievre)}s</span>`);
-    if (e.effets.aimant > 0) ef.push(`<span class="effet" style="color:#FF8FB1">Aimant ${Math.ceil(e.effets.aimant)}s</span>`);
-    if (e.effets.gel > 0) ef.push(`<span class="effet" style="color:#4FB3FF">Gel ${Math.ceil(e.effets.gel)}s</span>`);
+    if (e.effets.fievre > 0) ef.push(`<span class="effet" style="--c:#FF6B4A">Fièvre ${Math.ceil(e.effets.fievre)}s</span>`);
+    if (e.effets.aimant > 0) ef.push(`<span class="effet" style="--c:#FF8FB1">Aimant ${Math.ceil(e.effets.aimant)}s</span>`);
+    if (e.effets.gel > 0) ef.push(`<span class="effet" style="--c:#4FB3FF">Gel ${Math.ceil(e.effets.gel)}s</span>`);
     const html = ef.join('');
     if ($('effets').innerHTML !== html) $('effets').innerHTML = html;
   },
@@ -417,6 +405,7 @@ function brancher() {
 // ---------- Démarrage ----------
 async function demarrage() {
   await jouerIntro();
+  try { $('emblem').src = img(10, 240); } catch (e) { /* rien */ }
   const barre = $('barre-remplissage');
   const setProgress = (p) => { barre.style.width = p + '%'; };
   let iLore = 0;
@@ -441,6 +430,8 @@ async function demarrage() {
   jeu = new Jeu($('scene'), hooks);
   brancher();
   setProgress(70);
+  const deco = document.querySelectorAll('.gouttes-deco img');
+  [[5, 300], [2, 160], [8, 220]].forEach(([n, px], i) => { deco[i].src = img(n, px); });
   reglagesAudio();
   majMenu();
   setProgress(90);

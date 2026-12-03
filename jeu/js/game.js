@@ -1,6 +1,7 @@
 // Cœur du jeu : physique maison (Verlet), fusions, combos, pouvoirs et rendu canvas.
 import { NIVEAUX, POINTS, BONUS_GRANDE_BULLE } from './config.js';
 import * as son from './audio.js';
+import { construireSprite, visage, fond, etoile, ENCRE } from './rendu.js';
 
 const LW = 360;          // largeur logique du monde
 const DT = 1 / 60;
@@ -13,12 +14,6 @@ const TROP_LONG = 2.6;   // secondes au-dessus de la ligne avant défaite
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
-function assombrir(hex, f) {
-  const n = parseInt(hex.slice(1), 16);
-  const r = Math.round(((n >> 16) & 255) * f), g = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f);
-  return `rgb(${r},${g},${b})`;
-}
-
 const ARC = ['#FF6B4A', '#FFB627', '#FFD84D', '#3DDC97', '#4FB3FF', '#8E6CEF', '#FF8FB1'];
 
 export class Jeu {
@@ -30,6 +25,8 @@ export class Jeu {
     this.drops = [];
     this.parts = [];
     this.textes = [];
+    this.ondes = [];
+    this.bulles = [];
     this.sprites = [];
     this.zone = { haut: 0, bas: 0 };
     this.temps = 0;
@@ -40,6 +37,7 @@ export class Jeu {
     this.acc = 0;
     this.enPause = false;
     this.idSuivant = 1;
+    this.redimensionner();
     this.brancherEntrees();
     this.boucle = this.boucle.bind(this);
     requestAnimationFrame(this.boucle);
@@ -75,33 +73,18 @@ export class Jeu {
     this.potG = LW / 2 - Math.min(demi, 176);
     this.potD = LW / 2 + Math.min(demi, 176);
     this.potHaut = 56;
-    this.sol = this.mondeH - 8;
+    this.sol = this.mondeH - 20;
   }
 
   construireSprites() {
     const k = this.s * this.dpr;
-    this.sprites = NIVEAUX.map((N) => {
-      const r = N.r, pad = 3;
-      const taille = Math.ceil((r + pad) * 2 * k);
-      const c = document.createElement('canvas');
-      c.width = c.height = taille;
-      const g = c.getContext('2d');
-      g.scale(k, k);
-      g.translate(r + pad, r + pad);
-      g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fillStyle = assombrir(N.c, 0.55); g.fill();
-      g.save();
-      g.beginPath(); g.arc(0, 0, r - 2.6, 0, Math.PI * 2); g.clip();
-      g.fillStyle = assombrir(N.c, 0.78); g.fillRect(-r, -r, r * 2, r * 2);
-      g.beginPath(); g.arc(-r * 0.1, -r * 0.13, r * 0.93, 0, Math.PI * 2); g.fillStyle = N.c; g.fill();
-      g.restore();
-      g.save();
-      g.translate(-r * 0.4, -r * 0.45); g.rotate(-0.7);
-      g.beginPath(); g.ellipse(0, 0, r * 0.26, r * 0.13, 0, 0, Math.PI * 2);
-      g.fillStyle = 'rgba(255,255,255,.6)'; g.fill();
-      g.restore();
-      g.beginPath(); g.arc(-r * 0.12, -r * 0.62, r * 0.06, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.55)'; g.fill();
-      return { c, taille: taille / k };
-    });
+    this.sprites = NIVEAUX.map((N, i) => construireSprite(i, k));
+    this.fondC = fond(window.innerWidth, window.innerHeight, this.dpr);
+    const w = window.innerWidth, h = window.innerHeight;
+    this.bulles = Array.from({ length: 16 }, (_, i) => ({
+      x: Math.random() * w, y: Math.random() * h, r: rnd(4, 18), v: rnd(10, 28), a: rnd(0.05, 0.12),
+      f: rnd(0.5, 1.4), p: rnd(0, 6), i, c: ['#FFF4E0', '#3DDC97', '#FFB627'][i % 3],
+    }));
   }
 
   versMonde(e) {
@@ -155,7 +138,7 @@ export class Jeu {
   nouvellePartie(reglages = {}) {
     this.reglages = Object.assign({ largeur: 1, gravite: 1, fievreDepart: false }, reglages);
     this.calculerPot();
-    this.drops = []; this.parts = []; this.textes = [];
+    this.drops = []; this.parts = []; this.textes = []; this.ondes = [];
     this.score = 0;
     this.combo = 0; this.meilleurCombo = 0;
     this.derniereFusion = -10;
@@ -216,7 +199,7 @@ export class Jeu {
     const d = {
       id: this.idSuivant++, x, y, px: x - vx * DT / SOUS, py: y - vy * DT / SOUS,
       niv, joker, r, rCible: r, grandit: 1, ne: this.temps, mort: false,
-      joie: 0, cligne: rnd(1, 4), peur: false,
+      joie: 0, cligne: rnd(1, 4), peur: false, ecA: 0, ecT: 0, vyp: 0,
     };
     this.drops.push(d);
     return d;
@@ -392,7 +375,8 @@ export class Jeu {
     const x = cible ? cible.x : (a.x * ma + b.x * mb) / (ma + mb);
     const y = cible ? cible.y : (a.y * ma + b.y * mb) / (ma + mb);
     const nd = this.ajouter(clamp(x, this.potG + 4, this.potD - 4), y, niv, false, vx * 0.5, Math.min(vy, 0) * 0.5 - 40);
-    nd.grandit = 0; nd.r = nd.rCible * 0.7; nd.joie = 0.9;
+    nd.grandit = 0; nd.r = nd.rCible * 0.7; nd.joie = 0.9; nd.ecA = 0.22;
+    this.onde(x, y, NIVEAUX[niv].c, nd.rCible);
     this.eclabousser(x, y, NIVEAUX[niv].c, 8 + niv * 2, nd.rCible);
     this.apresFusion(niv);
     const pts = Math.round(POINTS[niv] * this.multiplicateur());
@@ -412,7 +396,7 @@ export class Jeu {
     else this.combo = 1;
     this.derniereFusion = this.temps;
     this.meilleurCombo = Math.max(this.meilleurCombo, this.combo);
-    if (this.combo >= 6 && this.fievreT <= 0) {
+    if (this.combo >= 8 && this.fievreT <= 0) {
       this.fievreT = 8;
       son.modeFievre(true);
       this.h.fievre();
@@ -426,6 +410,7 @@ export class Jeu {
   grandeBulle(x, y) {
     this.grandesBulles++;
     this.secousseEcran = 0.8;
+    this.onde(x, y, '#FFD84D', 110);
     for (let i = 0; i < 6; i++) this.eclabousser(x + rnd(-60, 60), y + rnd(-60, 60), ARC[i % ARC.length], 18, 60);
     this.ajouterScore(Math.round(BONUS_GRANDE_BULLE * this.multiplicateur()), x, y, '#FFD84D');
     son.grandeBulle();
@@ -437,8 +422,15 @@ export class Jeu {
     if (this.parts.length > 260) return;
     for (let i = 0; i < nb; i++) {
       const a = Math.random() * Math.PI * 2, v = rnd(60, 220) * (0.6 + r / 90);
-      this.parts.push({ x: x + Math.cos(a) * r * 0.6, y: y + Math.sin(a) * r * 0.6, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, vie: rnd(0.4, 0.8), r: rnd(2, 5), col });
+      const et = i % 4 === 0;
+      this.parts.push({ x: x + Math.cos(a) * r * 0.6, y: y + Math.sin(a) * r * 0.6, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, vie: rnd(0.45, 0.9), r: et ? rnd(2.5, 4.5) : rnd(2, 5), col: et ? '#FFD84D' : col, etoile: et, rot: rnd(0, 3) });
     }
+  }
+
+  onde(x, y, col, r) {
+    if (this.ondes.length > 20) this.ondes.shift();
+    this.ondes.push({ x, y, col, r, vie: 0.45, duree: 0.45 });
+    this.ondes.push({ x, y, col, r: r * 0.9, vie: 0.18, duree: 0.18, flash: true });
   }
 
   // ---------- Boucle ----------
@@ -473,6 +465,10 @@ export class Jeu {
     if (this.secousseEcran > 0) this.secousseEcran -= dt;
     for (const p of this.parts) { p.vie -= dt; p.vx *= 0.97; p.vy += 600 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     this.parts = this.parts.filter((p) => p.vie > 0);
+    for (const o of this.ondes) o.vie -= dt;
+    this.ondes = this.ondes.filter((o) => o.vie > 0);
+    const H = window.innerHeight;
+    for (const b of this.bulles) { b.y -= b.v * dt * (this.fievreT > 0 || this.fievrePouvoirT > 0 ? 3 : 1); if (b.y < -20) { b.y = H + 20; b.x = Math.random() * window.innerWidth; } }
     for (const t of this.textes) { t.vie -= dt * 0.9; t.y -= 40 * dt; }
     this.textes = this.textes.filter((t) => t.vie > 0);
     if (this.etat === 'fin') {
@@ -511,6 +507,10 @@ export class Jeu {
       if (d.cligne < -0.12) d.cligne = rnd(2, 5);
       if (d.joie > 0) d.joie -= dt;
       if (d.grandit < 1) d.grandit = Math.min(1, d.grandit + dt * 6);
+      const vy = d.y - d.py;
+      if (d.vyp - vy > 0.9 && d.vyp > 1) { d.ecA = Math.min(0.2, (d.vyp - vy) * 0.045); d.ecT = 0; }
+      d.vyp = vy;
+      if (d.ecA) { d.ecT += dt; if (d.ecT > 0.7) d.ecA = 0; }
       d.peur = d.y - d.r < LIGNE_Y + 45;
       const age = this.temps - d.ne;
       const vit = Math.abs(d.y - d.py) * SOUS / DT;
@@ -556,64 +556,120 @@ export class Jeu {
   }
 
   // ---------- Rendu ----------
+  dessinerFond() {
+    const g = this.g, dpr = this.dpr;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    if (this.fondC) g.drawImage(this.fondC, 0, 0);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const fievre = this.fievreT > 0 || this.fievrePouvoirT > 0;
+    for (const b of this.bulles) {
+      g.globalAlpha = b.a * (fievre ? 1.8 : 1);
+      g.beginPath(); g.arc(b.x + Math.sin(this.temps * b.f + b.p) * 8, b.y, b.r, 0, Math.PI * 2);
+      g.fillStyle = fievre ? ARC[b.i % ARC.length] : b.c; g.fill();
+      g.globalAlpha *= 0.9;
+      g.lineWidth = 1.5; g.strokeStyle = '#FFF4E0'; g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+
   dessiner() {
     const g = this.g, dpr = this.dpr, s = this.s;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.clearRect(0, 0, this.cv.width, this.cv.height);
+    this.dessinerFond();
     if (this.etat === 'idle') return;
     let sx = 0, sy = 0;
     if (this.secousseEcran > 0) { const a = this.secousseEcran * 9; sx = rnd(-a, a); sy = rnd(-a, a); }
     g.setTransform(dpr * s, 0, 0, dpr * s, dpr * (this.ox + sx), dpr * (this.oy + sy));
 
     const fievre = this.fievreT > 0 || this.fievrePouvoirT > 0;
-    // Pot
-    const L = this.potG - 3, R = this.potD + 3, T = this.potHaut, B = this.sol + 3, rad = 30;
-    g.beginPath();
-    g.moveTo(L, T); g.lineTo(L, B - rad); g.quadraticCurveTo(L, B, L + rad, B);
-    g.lineTo(R - rad, B); g.quadraticCurveTo(R, B, R, B - rad); g.lineTo(R, T);
-    g.fillStyle = this.gelT > 0 ? 'rgba(160,220,255,.12)' : 'rgba(255,244,224,.06)';
-    g.fill();
-    g.lineWidth = 6; g.lineCap = 'round'; g.lineJoin = 'round';
-    g.strokeStyle = 'rgba(0,0,0,.25)'; g.save(); g.translate(0, 3); g.stroke(); g.restore();
-    g.strokeStyle = fievre ? ARC[((this.temps * 8) | 0) % ARC.length] : this.gelT > 0 ? '#BFE8FF' : '#FFF4E0';
+    const L = this.potG - 4, R = this.potD + 4, T = this.potHaut, B = this.sol + 4, rad = 34;
+
+    // Étagère en bois
+    const eg = L - 26, ed = R + 26, ey = B + 2;
+    g.fillStyle = 'rgba(0,0,0,.28)';
+    g.beginPath(); g.ellipse((L + R) / 2, ey + 2, (R - L) / 2 + 6, 7, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#9A6234'; g.strokeStyle = ENCRE; g.lineWidth = 3;
+    g.beginPath(); g.roundRect ? g.roundRect(eg, ey, ed - eg, 12, 4) : g.rect(eg, ey, ed - eg, 12); g.fill(); g.stroke();
+    g.fillStyle = '#C98B4F'; g.fillRect(eg + 2, ey + 1.5, ed - eg - 4, 3.5);
+
+    // Verre du bocal
+    const chemin = () => {
+      g.beginPath();
+      g.moveTo(L, T); g.lineTo(L, B - rad); g.quadraticCurveTo(L, B, L + rad, B);
+      g.lineTo(R - rad, B); g.quadraticCurveTo(R, B, R, B - rad); g.lineTo(R, T);
+    };
+    chemin();
+    const verre = g.createLinearGradient(0, T, 0, B);
+    if (this.gelT > 0) { verre.addColorStop(0, 'rgba(190,235,255,.10)'); verre.addColorStop(1, 'rgba(190,235,255,.30)'); }
+    else { verre.addColorStop(0, 'rgba(255,244,224,.03)'); verre.addColorStop(1, 'rgba(61,220,151,.14)'); }
+    g.fillStyle = verre; g.fill();
+    // graduations
+    g.strokeStyle = 'rgba(255,244,224,.22)'; g.lineWidth = 2; g.lineCap = 'round';
+    for (let y = B - 40, i = 0; y > LIGNE_Y + 30; y -= 34, i++) {
+      g.beginPath(); g.moveTo(R - 4, y); g.lineTo(R - (i % 2 ? 11 : 18), y); g.stroke();
+    }
+    // contour deux tons
+    g.lineJoin = 'round';
+    chemin(); g.lineWidth = 11; g.strokeStyle = ENCRE; g.stroke();
+    chemin();
+    g.lineWidth = 5.5;
+    if (fievre) {
+      const c = ARC[((this.temps * 10) | 0) % ARC.length];
+      g.strokeStyle = c; g.shadowColor = c; g.shadowBlur = 18 * s * dpr;
+    } else g.strokeStyle = this.gelT > 0 ? '#BFE8FF' : '#FFF4E0';
     g.stroke();
-    // reflet du verre
-    g.beginPath(); g.moveTo(L + 12, T + 30); g.lineTo(L + 12, B - 60);
-    g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 6; g.stroke();
+    g.shadowBlur = 0;
+    // lèvres du bocal
+    for (const x of [L, R]) {
+      g.beginPath(); g.arc(x, T, 7, 0, Math.PI * 2); g.fillStyle = ENCRE; g.fill();
+      g.beginPath(); g.arc(x, T, 4, 0, Math.PI * 2); g.fillStyle = '#FFF4E0'; g.fill();
+    }
 
     // Ligne de défaite
     const danger = this.dangerT > 0;
     g.save();
-    g.setLineDash([8, 8]); g.lineDashOffset = -this.temps * 20;
-    g.beginPath(); g.moveTo(this.potG + 4, LIGNE_Y); g.lineTo(this.potD - 4, LIGNE_Y);
-    g.lineWidth = danger ? 4 : 2.5;
-    g.strokeStyle = danger ? (((this.temps * 6) | 0) % 2 ? '#FF6B4A' : '#FFF4E0') : 'rgba(255,107,74,.7)';
+    g.setLineDash([10, 9]); g.lineDashOffset = -this.temps * 22;
+    g.beginPath(); g.moveTo(this.potG + 6, LIGNE_Y); g.lineTo(this.potD - 6, LIGNE_Y);
+    g.lineCap = 'round';
+    g.lineWidth = danger ? 4.5 : 3;
+    g.strokeStyle = danger ? (((this.temps * 6) | 0) % 2 ? '#FF6B4A' : '#FFF4E0') : 'rgba(255,107,74,.75)';
     g.stroke();
     g.restore();
     if (danger) {
-      g.fillStyle = `rgba(255,107,74,${0.08 + 0.12 * Math.min(1, this.dangerT / TROP_LONG)})`;
-      g.fillRect(this.potG, T, this.potD - this.potG, LIGNE_Y - T + 20);
+      const k = Math.min(1, this.dangerT / TROP_LONG);
+      const dg = g.createLinearGradient(0, T, 0, LIGNE_Y + 60);
+      dg.addColorStop(0, `rgba(255,107,74,${0.15 + 0.3 * k})`); dg.addColorStop(1, 'rgba(255,107,74,0)');
+      g.fillStyle = dg; g.fillRect(this.potG, T, this.potD - this.potG, LIGNE_Y - T + 60);
     }
 
-    // Guide de visée et goutte tenue
+    // Visée : pointillés + point d'impact
     if (this.etat === 'jeu') {
       const c = this.courant;
       const r = c.joker ? 20 : NIVEAUX[c.niv].r;
       const x = clamp(this.aimX, this.potG + r + 2, this.potD - r - 2);
       let yb = this.sol;
       for (const d of this.drops) if (Math.abs(d.x - x) < d.r + r * 0.6) yb = Math.min(yb, d.y - d.r);
-      g.save();
-      g.setLineDash([3, 7]);
-      g.beginPath(); g.moveTo(x, TENUE_Y + r); g.lineTo(x, yb);
-      g.strokeStyle = this.vise ? 'rgba(255,244,224,.6)' : 'rgba(255,244,224,.25)'; g.lineWidth = 2; g.stroke();
-      g.restore();
+      const alpha = this.vise ? 0.75 : 0.3;
+      g.fillStyle = `rgba(255,244,224,${alpha})`;
+      for (let y = TENUE_Y + r + 8; y < yb - 4; y += 11) { g.beginPath(); g.arc(x, y, 1.8, 0, Math.PI * 2); g.fill(); }
+      g.beginPath(); g.ellipse(x, yb - 1, r * 0.75, 3.5, 0, 0, Math.PI * 2);
+      g.fillStyle = `rgba(255,244,224,${alpha * 0.45})`; g.fill();
       const rebond = this.attente > 0 ? 0 : Math.sin(this.temps * 5) * 1.5;
       g.globalAlpha = this.attente > 0 ? 0.35 : 1;
       this.dessinerGoutte({ x, y: TENUE_Y + rebond, r, niv: c.niv, joker: c.joker, joie: 0, cligne: 1, peur: false, tenue: true });
       g.globalAlpha = 1;
     }
 
+    // Halos sous les gros Gloupis
+    for (const d of this.drops) {
+      if (d.niv >= 9 && !d.joker) {
+        const h = g.createRadialGradient(d.x, d.y, d.r * 0.8, d.x, d.y, d.r * 1.5);
+        h.addColorStop(0, 'rgba(255,216,77,.35)'); h.addColorStop(1, 'rgba(255,216,77,0)');
+        g.fillStyle = h; g.beginPath(); g.arc(d.x, d.y, d.r * 1.5, 0, Math.PI * 2); g.fill();
+      }
+    }
     for (const d of this.drops) this.dessinerGoutte(d);
+
     if (this.mode === 'pop') {
       g.save();
       g.strokeStyle = '#FF6B4A'; g.lineWidth = 2.5; g.setLineDash([5, 5]); g.lineDashOffset = this.temps * 30;
@@ -621,97 +677,112 @@ export class Jeu {
       g.restore();
     }
 
+    // Reflets du verre, par-dessus les gouttes
+    g.save();
+    g.globalAlpha = 0.13; g.fillStyle = '#FFFFFF';
+    g.beginPath(); g.roundRect ? g.roundRect(L + 9, T + 26, 9, Math.max(10, (B - T) * 0.55), 5) : g.rect(L + 9, T + 26, 9, (B - T) * 0.55); g.fill();
+    g.globalAlpha = 0.08;
+    g.beginPath(); g.roundRect ? g.roundRect(L + 23, T + 40, 4, Math.max(10, (B - T) * 0.3), 2) : g.rect(L + 23, T + 40, 4, (B - T) * 0.3); g.fill();
+    g.beginPath(); g.arc((L + R) / 2, B - 60, (R - L) / 2 - 16, Math.PI * 0.62, Math.PI * 0.88);
+    g.strokeStyle = '#FFFFFF'; g.lineWidth = 4; g.globalAlpha = 0.12; g.stroke();
+    g.restore();
+
+    // Ondes de choc
+    for (const o of this.ondes) {
+      const t = 1 - o.vie / o.duree;
+      g.globalAlpha = Math.max(0, 1 - t);
+      if (o.flash) {
+        g.beginPath(); g.arc(o.x, o.y, o.r * (0.6 + t * 0.6), 0, Math.PI * 2); g.fillStyle = '#FFFFFF'; g.fill();
+      } else {
+        g.beginPath(); g.arc(o.x, o.y, o.r * (0.5 + t * 1.3), 0, Math.PI * 2);
+        g.lineWidth = 6 * (1 - t) + 1; g.strokeStyle = o.col; g.stroke();
+      }
+    }
+    g.globalAlpha = 1;
+
+    // Particules
     for (const p of this.parts) {
       g.globalAlpha = Math.min(1, p.vie * 2);
       g.fillStyle = p.col;
-      g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
+      if (p.etoile) {
+        etoile(g, p.x, p.y, p.r * 2, p.rot + this.temps * 4); g.fill();
+        g.lineWidth = 1.2; g.strokeStyle = ENCRE; g.stroke();
+      } else {
+        g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
+      }
     }
     g.globalAlpha = 1;
-    g.textAlign = 'center';
+
+    // Textes de score
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     for (const t of this.textes) {
-      g.globalAlpha = Math.min(1, t.vie * 2);
+      const age = 1 - t.vie;
+      const sc = age < 0.12 ? 0.5 + age * 6 : age < 0.2 ? 1.22 - (age - 0.12) * 2.7 : 1;
+      g.save();
+      g.translate(t.x, t.y); g.scale(sc, sc);
+      g.globalAlpha = Math.min(1, t.vie * 2.5);
       g.font = `800 ${t.taille | 0}px 'Baloo 2', sans-serif`;
-      g.fillStyle = '#0B2A31'; g.fillText(t.txt, t.x, t.y + 2.5);
-      g.fillStyle = t.col; g.fillText(t.txt, t.x, t.y);
+      g.lineWidth = 5; g.strokeStyle = ENCRE; g.strokeText(t.txt, 0, 0);
+      g.fillStyle = t.col; g.fillText(t.txt, 0, 0);
+      g.restore();
     }
     g.globalAlpha = 1;
+
+    // Vignette de danger, plein écran
+    if (danger) {
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const w = this.cv.width / dpr, h = this.cv.height / dpr;
+      const k = Math.min(1, this.dangerT / TROP_LONG) * (0.6 + 0.4 * Math.sin(this.temps * 12));
+      const v = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.75);
+      v.addColorStop(0, 'rgba(255,60,40,0)'); v.addColorStop(1, `rgba(255,60,40,${0.45 * k})`);
+      g.fillStyle = v; g.fillRect(0, 0, w, h);
+    }
   }
 
   dessinerGoutte(d) {
     const g = this.g;
     const r = d.r;
+    let f = 0;
+    if (!d.tenue && d.ecA) f = d.ecA * Math.exp(-d.ecT * 7) * Math.cos(d.ecT * 26);
+    const sx = 1 + f, sy = 1 - f;
     if (d.joker) {
       g.save();
-      g.translate(d.x, d.y);
+      g.translate(d.x, d.y); g.scale(sx, sy);
+      g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fillStyle = ENCRE; g.fill();
       g.rotate(this.temps * 2);
-      g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fillStyle = '#3a2a55'; g.fill();
       for (let i = 0; i < ARC.length; i++) {
         g.beginPath(); g.moveTo(0, 0);
-        g.arc(0, 0, r - 2.5, (i / ARC.length) * Math.PI * 2, ((i + 1) / ARC.length) * Math.PI * 2);
+        g.arc(0, 0, r - 2.8, (i / ARC.length) * Math.PI * 2, ((i + 1) / ARC.length) * Math.PI * 2);
         g.fillStyle = ARC[i]; g.fill();
       }
       g.rotate(-this.temps * 2);
-      g.beginPath(); g.arc(-r * 0.35, -r * 0.4, r * 0.18, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.6)'; g.fill();
+      const gl = g.createRadialGradient(-r * 0.3, -r * 0.35, 0, 0, 0, r);
+      gl.addColorStop(0, 'rgba(255,255,255,.55)'); gl.addColorStop(0.6, 'rgba(255,255,255,0)');
+      g.beginPath(); g.arc(0, 0, r - 2.8, 0, Math.PI * 2); g.fillStyle = gl; g.fill();
       g.restore();
-      this.dessinerVisage(d, r, true);
+      for (let i = 0; i < 3; i++) {
+        const a = this.temps * 3 + (i * Math.PI * 2) / 3;
+        etoile(g, d.x + Math.cos(a) * (r + 7), d.y + Math.sin(a) * (r + 7), 4, a);
+        g.fillStyle = '#FFD84D'; g.fill();
+      }
+      visage(g, d.x, d.y, r, 'etoile');
       return;
     }
     const sp = this.sprites[d.niv];
     if (!sp) return;
     const k = r / NIVEAUX[d.niv].r;
     const t = sp.taille * k;
-    let sqx = 1, sqy = 1;
-    if (!d.tenue && d.grandit < 1) { const w = Math.sin(d.grandit * Math.PI) * 0.12; sqx = 1 + w; sqy = 1 - w; }
-    g.drawImage(sp.c, d.x - (t * sqx) / 2, d.y - (t * sqy) / 2, t * sqx, t * sqy);
-    if (d.niv === NIVEAUX.length - 1) {
-      g.save(); g.translate(d.x, d.y - r * 0.92);
-      g.beginPath();
-      g.moveTo(-r * 0.32, r * 0.08); g.lineTo(-r * 0.38, -r * 0.22); g.lineTo(-r * 0.16, -r * 0.06); g.lineTo(0, -r * 0.3);
-      g.lineTo(r * 0.16, -r * 0.06); g.lineTo(r * 0.38, -r * 0.22); g.lineTo(r * 0.32, r * 0.08); g.closePath();
-      g.fillStyle = '#FF6B4A'; g.strokeStyle = '#8a2a18'; g.lineWidth = 3; g.stroke(); g.fill();
-      g.restore();
-    }
-    this.dessinerVisage(d, r, false);
-  }
-
-  dessinerVisage(d, r, joker) {
-    const g = this.g;
-    const enc = '#1B1B1B';
-    const ex = r * 0.3, ey = -r * 0.08, er = Math.max(1.8, r * 0.11);
+    // la déformation garde le bas de la goutte posé
+    const dy = r * (1 - sy);
+    g.drawImage(sp.c, d.x - (t * sx) / 2, d.y + dy - (t * sy) / 2, t * sx, t * sy);
+    let humeur = 'normal';
+    if (d.joie > 0) humeur = 'joie';
+    else if (d.peur && this.etat === 'jeu' && !d.tenue) humeur = 'peur';
+    else if (d.cligne < 0) humeur = 'cligne';
     let lx = 0, ly = 0;
-    if (d.tenue) { ly = er * 0.3; }
-    else if (d.px !== undefined) { lx = clamp((d.x - d.px) * 3, -1, 1) * er * 0.4; ly = clamp((d.y - d.py) * 3, -1, 1) * er * 0.4; }
-    g.save();
-    g.translate(d.x, d.y);
-    g.lineCap = 'round';
-    if (r > 18 && !joker) {
-      g.fillStyle = 'rgba(255,90,110,.32)';
-      g.beginPath(); g.ellipse(-r * 0.52, r * 0.18, r * 0.14, r * 0.08, 0, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.ellipse(r * 0.52, r * 0.18, r * 0.14, r * 0.08, 0, 0, Math.PI * 2); g.fill();
-    }
-    g.strokeStyle = enc; g.fillStyle = enc;
-    g.lineWidth = Math.max(1.6, er * 0.6);
-    if (d.joie > 0 || joker) {
-      for (const sgn of [-1, 1]) {
-        g.beginPath(); g.arc(sgn * ex, ey + er * 0.4, er, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
-      }
-      g.beginPath(); g.arc(0, r * 0.14, r * 0.2, 0.1, Math.PI - 0.1); g.closePath(); g.fill();
-    } else if (d.peur && this.etat === 'jeu') {
-      for (const sgn of [-1, 1]) {
-        g.beginPath(); g.arc(sgn * ex, ey, er * 1.35, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.stroke();
-        g.beginPath(); g.arc(sgn * ex + lx * 0.5, ey - er * 0.2, er * 0.6, 0, Math.PI * 2); g.fillStyle = enc; g.fill();
-      }
-      g.beginPath(); g.ellipse(0, r * 0.3, r * 0.08, r * 0.11, 0, 0, Math.PI * 2); g.fill();
-    } else if (d.cligne < 0) {
-      for (const sgn of [-1, 1]) { g.beginPath(); g.moveTo(sgn * ex - er, ey); g.lineTo(sgn * ex + er, ey); g.stroke(); }
-      g.beginPath(); g.arc(0, r * 0.12, r * 0.16, 0.25, Math.PI - 0.25); g.stroke();
-    } else {
-      for (const sgn of [-1, 1]) {
-        g.beginPath(); g.arc(sgn * ex + lx, ey + ly, er, 0, Math.PI * 2); g.fill();
-        if (er > 3) { g.beginPath(); g.arc(sgn * ex + lx - er * 0.35, ey + ly - er * 0.35, er * 0.32, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.fillStyle = enc; }
-      }
-      g.beginPath(); g.arc(0, r * 0.12, r * 0.16, 0.25, Math.PI - 0.25); g.stroke();
-    }
-    g.restore();
+    const er = r * 0.125;
+    if (d.tenue) ly = er * 0.35;
+    else { lx = clamp((d.x - d.px) * 3, -1, 1) * er * 0.4; ly = clamp((d.y - d.py) * 3, -1, 1) * er * 0.4; }
+    visage(g, d.x, d.y + dy, r, humeur, lx, ly);
   }
 }
