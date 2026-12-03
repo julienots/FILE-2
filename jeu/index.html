@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#123A44">
+<title>Gloupi</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icone-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-pop" viewBox="0 0 40 40"><circle cx="18" cy="23" r="12" fill="#123A44"/><circle cx="14" cy="19" r="3.5" fill="#FFF4E0" opacity=".7"/><path d="M26 13l6-6" stroke="#FF6B4A" stroke-width="4" stroke-linecap="round"/><path d="M33 4l1.5 2.5M36 8l-2.5 1" stroke="#FFB627" stroke-width="2.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-secousse" viewBox="0 0 40 40"><path d="M5 20h30M11 11l-6 9 6 9M29 11l6 9-6 9" stroke="#123A44" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="20" r="4" fill="#FF6B4A"/></symbol>
+  <symbol id="i-aimant" viewBox="0 0 40 40"><path d="M9 6v14a11 11 0 0022 0V6" stroke="#FF6B4A" stroke-width="8" fill="none"/><path d="M9 6v6M31 6v6" stroke="#FFF4E0" stroke-width="8"/><path d="M5 6h8M27 6h8" stroke="#123A44" stroke-width="2.5"/></symbol>
+  <symbol id="i-arc" viewBox="0 0 40 40"><path d="M5 30a15 15 0 0130 0" stroke="#FF6B4A" stroke-width="4" fill="none"/><path d="M10 30a10 10 0 0120 0" stroke="#FFB627" stroke-width="4" fill="none"/><path d="M15 30a5 5 0 0110 0" stroke="#3DDC97" stroke-width="4" fill="none"/><circle cx="20" cy="30" r="2.5" fill="#4FB3FF"/></symbol>
+  <symbol id="i-gel" viewBox="0 0 40 40"><path d="M20 4v32M6 12l28 16M34 12L6 28" stroke="#4FB3FF" stroke-width="4" stroke-linecap="round"/><path d="M16 7l4 4 4-4M16 33l4-4 4 4" stroke="#123A44" stroke-width="2.5" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="i-fievre" viewBox="0 0 40 40"><path d="M21 3c2 7 10 10 10 20a11 11 0 01-22 0c0-5 3-8 5-10 0 4 2 6 4 6-1-6 1-11 3-16z" fill="#FF6B4A"/><path d="M20 22c3 3 5 4 5 8a5 5 0 01-10 0c0-2 2-4 5-8z" fill="#FFB627"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 40 40"><rect x="11" y="9" width="6" height="22" rx="2" fill="#123A44"/><rect x="23" y="9" width="6" height="22" rx="2" fill="#123A44"/></symbol>
+  <symbol id="i-reglages" viewBox="0 0 40 40"><circle cx="20" cy="20" r="11" fill="none" stroke="#123A44" stroke-width="5" stroke-dasharray="6 3.4"/><circle cx="20" cy="20" r="5" fill="#123A44"/></symbol>
+  <symbol id="i-perle" viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="#FFF4E0" stroke="#C9B997" stroke-width="3"/><circle cx="15" cy="15" r="4" fill="#fff"/></symbol>
+  <symbol id="i-retour" viewBox="0 0 40 40"><path d="M24 9L13 20l11 11" stroke="#123A44" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<canvas id="scene"></canvas>
+
+<!-- HUD -->
+<div id="hud" class="cache">
+  <button id="b-pause" class="rond" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+  <div class="hud-score"><small>SCORE</small><div id="score">0</div><small id="hud-record">Record 0</small></div>
+  <div class="hud-suivante"><small>SUIVANTE</small><canvas id="suivante" width="88" height="88"></canvas></div>
+</div>
+<div id="effets" class="cache"></div>
+<div id="combo" class="cache"></div>
+<div id="bandeau" class="cache"></div>
+<div id="pouvoirs" class="cache"></div>
+<div id="toasts"></div>
+
+<!-- Menu -->
+<section id="menu" class="ecran cache">
+  <div class="menu-haut">
+    <div class="pastille"><svg><use href="#i-perle"/></svg><span id="m-perles">0</span></div>
+    <button id="b-options" class="rond" aria-label="Réglages"><svg><use href="#i-reglages"/></svg></button>
+  </div>
+  <h1 class="titre">Glou<span>pi</span></h1>
+  <p class="soustitre">Fusionne les gouttes. Réveille la Grande Bulle.</p>
+  <div class="gouttes-deco" aria-hidden="true"><i class="d1"></i><i class="d2"></i><i class="d3"></i></div>
+  <button id="b-jouer" class="btn">JOUER</button>
+  <button id="b-defi" class="btn soleil">Défi du jour</button>
+  <button id="b-boutique" class="btn creme">Pouvoirs</button>
+  <p id="m-stats" class="stats"></p>
+</section>
+
+<!-- Boutique -->
+<section id="boutique" class="ecran cache">
+  <div class="entete"><button class="rond b-retour" aria-label="Retour"><svg><use href="#i-retour"/></svg></button><h2>Pouvoirs</h2><div class="pastille"><svg><use href="#i-perle"/></svg><span id="bt-perles">0</span></div></div>
+  <div id="liste-pouvoirs" class="liste"></div>
+  <p class="astuce">Gagne des Perles à chaque partie, et des pouvoirs gratuits en atteignant des paliers de score.</p>
+</section>
+
+<!-- Défi -->
+<section id="defi" class="ecran cache voile-fonce">
+  <div class="carte-modale">
+    <h2>Défi du jour</h2>
+    <h3 id="d-nom"></h3>
+    <p id="d-desc"></p>
+    <p class="objectif">Objectif : <b id="d-obj"></b> points</p>
+    <p id="d-etat" class="petit"></p>
+    <button id="b-defi-go" class="btn">C'EST PARTI</button>
+    <button class="btn creme b-retour">Plus tard</button>
+  </div>
+</section>
+
+<!-- Réglages -->
+<section id="options" class="ecran cache voile-fonce">
+  <div class="carte-modale">
+    <h2>Réglages</h2>
+    <button class="interrupteur" data-opt="son">Sons <b></b></button>
+    <button class="interrupteur" data-opt="musique">Musique <b></b></button>
+    <button class="interrupteur" data-opt="vibration">Vibrations <b></b></button>
+    <button id="b-aide" class="btn creme petitbtn">Comment jouer</button>
+    <a class="lien" href="confidentialite.html">Confidentialité</a>
+    <button class="btn b-retour">OK</button>
+  </div>
+</section>
+
+<!-- Aide -->
+<section id="aide" class="ecran cache voile-fonce">
+  <div class="carte-modale">
+    <h2>Comment jouer</h2>
+    <ol class="regles">
+      <li><b>Glisse</b> ton doigt pour viser, <b>lâche</b> pour faire tomber.</li>
+      <li>Deux gouttes <b>pareilles</b> qui se touchent fusionnent en une plus grosse.</li>
+      <li>Enchaîne vite les fusions : <b>combo</b>, puis <b>Fièvre</b> (score x2).</li>
+      <li>Si une goutte reste au-dessus de la <b>ligne rouge</b>, c'est perdu.</li>
+      <li>Les <b>pouvoirs</b> en bas te sauvent des situations désespérées.</li>
+    </ol>
+    <div id="echelle" class="echelle"></div>
+    <button class="btn b-retour">J'ai compris</button>
+  </div>
+</section>
+
+<!-- Pause -->
+<section id="pause" class="ecran cache voile-fonce">
+  <div class="carte-modale">
+    <h2>Pause</h2>
+    <button id="b-reprendre" class="btn">REPRENDRE</button>
+    <button id="b-recommencer" class="btn soleil">Recommencer</button>
+    <button id="b-quitter" class="btn creme">Menu</button>
+  </div>
+</section>
+
+<!-- Fin -->
+<section id="fin" class="ecran cache voile-fonce">
+  <div class="carte-modale">
+    <h2 id="f-titre">Pot plein !</h2>
+    <div id="f-score" class="gros-score">0</div>
+    <p id="f-record" class="petit"></p>
+    <div class="f-lignes">
+      <div><small>Meilleur combo</small><b id="f-combo">0</b></div>
+      <div><small>Fusions</small><b id="f-fusions">0</b></div>
+      <div><small>Perles</small><b id="f-perles">+0</b></div>
+    </div>
+    <div id="f-echelle" class="echelle"></div>
+    <button id="b-chance" class="btn soleil">Seconde chance <span class="prix-inline"><svg><use href="#i-perle"/></svg><span id="f-prix">100</span></span></button>
+    <button id="b-rejouer" class="btn">REJOUER</button>
+    <button id="b-menu" class="btn creme">Menu</button>
+  </div>
+</section>
+
+<!-- Chargement (identité du jeu) -->
+<section id="chargement" class="ecran">
+  <div class="goutte-emblem"><i></i></div>
+  <h1 class="titre">Glou<span>pi</span></h1>
+  <div class="barre"><div id="barre-remplissage"></div></div>
+  <p id="lore" class="lore"></p>
+  <button id="b-toucher" class="btn cache">Toucher pour jouer</button>
+</section>
+
+<!-- Intro Super Essence Studio -->
+<div id="intro" class="ecran cache">
+  <div class="intro-logo">
+    <img id="intro-mot" alt="SuperEssence" draggable="false">
+    <img id="intro-point" alt="" draggable="false">
+    <div id="intro-anneau"></div>
+    <div id="intro-reflet"></div>
+  </div>
+  <div id="intro-studio">STUDIO</div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

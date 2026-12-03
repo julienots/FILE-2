@@ -1,0 +1,4 @@
+Déposer ici les fichiers officiels du logo Super Essence Studio :
+  super-essence-mot.png
+  super-essence-point.png
+puis passer LOGO_DISPONIBLE à true dans js/config.js (voir README.md).
